@@ -1,6 +1,10 @@
 #pragma once
 
 #include <windows.h>
+#include <objidl.h>
+#include <gdiplus.h>
+#include <string>
+#include <vector>
 #include <functional>
 #include "config.h"
 
@@ -23,48 +27,85 @@ public:
     static bool RegisterWindowClass(HINSTANCE hInst);
 
 private:
+    enum class WidgetType {
+        Tab,
+        ThemePreset,
+        BlurSegment,
+        ColorPicker,
+        Slider,
+        Toggle,
+        ActionBtn,
+        CatDeleteBtn
+    };
+
+    struct Widget {
+        WidgetType type;
+        int id = 0;
+        RECT rc = {};
+        int minVal = 0;
+        int maxVal = 100;
+        int value = 0;
+        bool checked = false;
+        std::wstring label;
+        std::wstring sublabel;
+        COLORREF swatchColor = 0;
+    };
+
     static LRESULT CALLBACK StaticWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
     LRESULT WndProc(UINT msg, WPARAM wp, LPARAM lp);
 
-    void CreateControls();
-    void SyncControlsFromConfig();
-    void UpdateValueLabels();
+    void InitResources();
+    void ReleaseResources();
+    void CreateInputControls();
+    void UpdateInputVisibility();
+    void RebuildLayout();
     void NotifyChanged(bool rescanNeeded);
-    void RefreshCategoryList();
+
+    void Paint(HDC hdc);
+    void DrawSidebar(Gdiplus::Graphics& g, HDC dc, int h);
+    void DrawCard(Gdiplus::Graphics& g, float x, float y, float w, float h);
+    void DrawContent(Gdiplus::Graphics& g, HDC dc, int w, int h);
+    void DrawTextCT(HDC dc, HFONT f, const std::wstring& txt, RECT rc, COLORREF col, UINT flags);
+
+    void OnMouseMove(POINT pt);
+    void OnLButtonDown(POINT pt);
+    void OnLButtonUp();
+    void OnMouseWheel(int delta);
+    void ApplySliderFromX(const Widget& w, int mouseX);
+    int HitTestWidget(POINT pt) const;
 
     HWND hwnd_ = nullptr;
-    HFONT font_ = nullptr;
-    HFONT boldFont_ = nullptr;
     AppConfig cfg_;
     Callbacks cb_;
-    bool syncing_ = false;
 
-    // Controls
-    HWND cmbBlur_ = nullptr;
-    HWND sldOpacity_ = nullptr;
-    HWND lblOpacityVal_ = nullptr;
-    HWND sldBorder_ = nullptr;
-    HWND lblBorderVal_ = nullptr;
-    HWND sldCollapsed_ = nullptr;
-    HWND lblCollapsedVal_ = nullptr;
-    HWND sldIconSize_ = nullptr;
-    HWND lblIconSizeVal_ = nullptr;
-    HWND sldCols_ = nullptr;
-    HWND lblColsVal_ = nullptr;
-    HWND sldExpandDelay_ = nullptr;
-    HWND lblExpandDelayVal_ = nullptr;
+    int activeTab_ = 0; // 0 = 外观样式, 1 = 布局交互, 2 = 分类管理
+    int hoverWidgetIdx_ = -1;
+    int draggingSliderIdx_ = -1;
+    int catScrollY_ = 0;
+    bool trackingMouse_ = false;
 
-    HWND chkLightText_ = nullptr;
-    HWND chkRounded_ = nullptr;
-    HWND chkAlwaysOnTop_ = nullptr;
-    HWND chkHideEmpty_ = nullptr;
-    HWND chkHideNative_ = nullptr;
-    HWND chkThumbs_ = nullptr;
-    HWND chkAutoStart_ = nullptr;
+    std::vector<Widget> widgets_;
 
-    HWND lstCategories_ = nullptr;
+    // Modern dark-styled inputs (shown only on Tab 2: 分类管理)
     HWND edtCatName_ = nullptr;
     HWND edtCatExts_ = nullptr;
+    HBRUSH darkInputBrush_ = nullptr;
+
+    // Fonts
+    HFONT fLogo_ = nullptr;
+    HFONT fSection_ = nullptr;
+    HFONT fBody_ = nullptr;
+    HFONT fSub_ = nullptr;
+    HFONT fSmall_ = nullptr;
+    HFONT fBold_ = nullptr;
+
+    // Double-buffer DIB
+    HDC dibDC_ = nullptr;
+    HBITMAP dibBmp_ = nullptr;
+    HGDIOBJ dibOld_ = nullptr;
+    void* dibBits_ = nullptr;
+    int dibW_ = 0;
+    int dibH_ = 0;
 };
 
 } // namespace dg
