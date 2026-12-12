@@ -1,0 +1,23 @@
+# Build outputs
+build/
+out/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.res
+*.tlog
+
+# Portable runtime config
+deskglass_config.json
+
+# IDE / OS files
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Keep source repo clean (prebuilt DeskGlass.exe is distributed via GitHub Releases)
+DeskGlass.exe
